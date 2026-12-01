@@ -1,46 +1,37 @@
 import { useState } from "react";
+import "./styles.css";
+import { prepararSticker } from "./core/stickers";
+import { Galeria, Inicio, Transferencia } from "./screens";
 
 export default function App() {
   const [pantalla, setPantalla] = useState("inicio");
+  const [stickers, setStickers] = useState([]);
+  const [sel, setSel] = useState([]);
+  const [avisos, setAvisos] = useState([]);
 
-  return (
-    <main style={{
-      minHeight: "100vh",
-      background: "#EAF5FF",
-      color: "#42617F",
-      fontFamily: "Arial, sans-serif",
-      padding: "28px",
-      textAlign: "center"
-    }}>
-      <h1>Sticker Transfer 🩵</h1>
-      <p>Tus stickers favoritos, ahora en WhatsApp.</p>
+  async function importar(archivos) {
+    const nuevos = [], fallos = [];
+    for (const f of archivos) {
+      try { nuevos.push(await prepararSticker(f)); }
+      catch (e) { fallos.push(`${f.name}: ${e.message}`); }
+    }
+    setStickers((s) => [...s, ...nuevos]);
+    setAvisos(fallos);
+  }
 
-      <section style={{
-        background: "white",
-        borderRadius: "28px",
-        padding: "25px",
-        marginTop: "35px",
-        boxShadow: "0 8px 25px #B9D9F0"
-      }}>
-        <h2>¡Hola!</h2>
-        <p>Preparate para organizar tus stickers.</p>
-        <button
-          onClick={() => setPantalla("stickers")}
-          style={{
-            background: "#83C7EB",
-            color: "white",
-            border: "none",
-            borderRadius: "25px",
-            padding: "15px 30px",
-            fontSize: "16px"
-          }}
-        >
-          Comenzar
-        </button>
-        {pantalla === "stickers" && (
-          <p>¡Pronto podrás organizar tus stickers! 🐈‍⬛</p>
-        )}
-      </section>
-    </main>
-  );
+  const alternar = (id) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  function quitar() {
+    stickers.filter((s) => sel.includes(s.id)).forEach((s) => URL.revokeObjectURL(s.url));
+    setStickers((s) => s.filter((x) => !sel.includes(x.id)));
+    setSel([]);
+  }
+
+  if (pantalla === "inicio") return <Inicio onStart={() => setPantalla("galeria")} />;
+  if (pantalla === "galeria")
+    return (
+      <Galeria stickers={stickers} sel={sel} avisos={avisos} onImport={importar} onToggle={alternar}
+        onRemove={quitar} onNext={() => setPantalla("transferencia")} onBack={() => setPantalla("inicio")} />
+    );
+  return <Transferencia stickers={stickers} sel={sel} onBack={() => setPantalla("galeria")} />;
 }
